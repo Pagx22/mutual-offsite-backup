@@ -1,0 +1,76 @@
+name: mutual-offsite-backup
+services:
+  backrest:
+    image: ghcr.io/garethgeorge/backrest:v1.15.1
+    hostname: mutual-backup
+    init: true
+    restart: "on-failure:5"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    cap_add: [DAC_READ_SEARCH]
+    environment:
+      BACKREST_PORT: 0.0.0.0:9898
+      BACKREST_DATA: /data
+      BACKREST_CONFIG: /config/config.json
+      BACKREST_RESTIC_COMMAND: /scripts/restic-guard.sh
+      XDG_CACHE_HOME: /cache
+      TMPDIR: /tmp
+      TZ: ${TZ:-Europe/Rome}
+      GOMAXPROCS: "2"
+    entrypoint: [/bin/sh, /scripts/entrypoint.sh]
+    ports:
+      - "${GUI_BIND:-127.0.0.1}:${GUI_PORT:-9898}:9898"
+    volumes:
+      - type: bind
+        source: ${STATE_DIR:?Run scripts/install.sh first}/config
+        target: /config
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${STATE_DIR}/data
+        target: /data
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${STATE_DIR}/cache
+        target: /cache
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${STATE_DIR}/secrets
+        target: /secrets
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${STATE_DIR}/ssh
+        target: /root/.ssh
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ${STATE_DIR}/guards.tsv
+        target: /guards.tsv
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: /proc/1/mountinfo
+        target: /host-mountinfo
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./scripts
+        target: /scripts
+        read_only: true
+        bind: {create_host_path: false}
+    tmpfs:
+      - /tmp:size=256m,mode=1777
+    mem_limit: 768m
+    cpus: 2
+    pids_limit: 128
+    healthcheck:
+      test: [CMD, /bin/sh, /scripts/container-health.sh]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: {max-size: 10m, max-file: "3"}

@@ -1,0 +1,33 @@
+// TEMPLATE: replace placeholders and merge after reviewing the CURRENT policy.
+// Additive grants do not override existing wildcard grants. Never auto-apply.
+{
+  "groups": {
+    "group:backup-owners": ["owner@example.invalid"],
+  },
+  "hosts": {
+    "backup-endpoint": "REPLACE_WITH_THIS_NODES_TAILSCALE_IPV4",
+  },
+  "grants": [
+    {
+      "src": ["group:backup-owners"],
+      "dst": ["backup-endpoint"],
+      "ip": ["tcp:9898"],
+    },
+    {
+      "src": ["peer@example.invalid"],
+      "dst": ["backup-endpoint"],
+      "ip": ["tcp:2022"],
+    },
+  ],
+  "tests": [
+    {
+      "src": "peer@example.invalid",
+      "accept": ["backup-endpoint:2022"],
+      "deny": ["backup-endpoint:22", "backup-endpoint:9898", "backup-endpoint:445", "backup-endpoint:80", "backup-endpoint:443", "backup-endpoint:2283"],
+    },
+    {
+      "src": "owner@example.invalid",
+      "accept": ["backup-endpoint:9898"],
+    },
+  ],
+}

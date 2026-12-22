@@ -1,0 +1,9 @@
+.env
+.runtime/
+__pycache__/
+*.pyc
+secrets/
+*.key
+*.pem
+*.log
+.DS_Store

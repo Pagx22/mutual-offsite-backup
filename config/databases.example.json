@@ -1,0 +1,6 @@
+{
+  "jobs": [
+    {"type": "postgres", "name": "photos", "container": "REPLACE_AFTER_INVENTORY", "user": "postgres", "database": "immich"},
+    {"type": "sqlite", "name": "catalog", "path": "/REPLACE/AFTER/INVENTORY/catalog.db"}
+  ]
+}

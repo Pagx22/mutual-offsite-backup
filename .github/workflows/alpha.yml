@@ -1,0 +1,74 @@
+name: Validate and publish alpha
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout the exact commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Safety tests and real Compose rendering
+        run: python3 -m unittest discover -s tests -v
+      - name: Parse scripts and audit tracked files and history
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m py_compile scripts/manage.py scripts/audit-publication.py
+          for file in scripts/*.sh tests/integration.sh; do bash -n "$file"; done
+          python3 scripts/audit-publication.py
+          git diff --check
+      - name: Obtain the exact Restic bundled by the pinned Backrest image
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker pull ghcr.io/garethgeorge/backrest:v1.15.1
+          docker image inspect ghcr.io/garethgeorge/backrest:v1.15.1 --format '{{json .RepoDigests}}'
+          docker create --name alpha-restic-binary ghcr.io/garethgeorge/backrest:v1.15.1
+          mkdir -p "$RUNNER_TEMP/restic-bin"
+          docker cp alpha-restic-binary:/bin/restic "$RUNNER_TEMP/restic-bin/restic"
+          docker rm alpha-restic-binary
+          chmod 0755 "$RUNNER_TEMP/restic-bin/restic"
+          echo "$RUNNER_TEMP/restic-bin" >> "$GITHUB_PATH"
+      - name: Real Restic temporary-data integration test
+        run: bash tests/integration.sh
+
+  publish-alpha:
+    needs: validate
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout the validated commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Publish this version once, without moving existing tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version=$(cat VERSION)
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+-alpha\.[0-9]+$ ]]
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; keeping its tag and contents unchanged."
+            exit 0
+          fi
+          gh release create "$tag" --target "$GITHUB_SHA" --prerelease \
+            --title "$version" --notes-file CHANGELOG.md

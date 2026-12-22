@@ -8,10 +8,27 @@ check=false
 has_read_flag=false
 for arg do
     case "$previous" in -r|--repo) repo=$arg ;; esac
-    case "$arg" in --repo=*) repo=${arg#--repo=} ;; backup) backup=true ;; check) check=true ;; --read-data*) has_read_flag=true ;; esac
+    case "$arg" in --repo=*) repo=${arg#--repo=} ;; -r?*) repo=${arg#-r} ;; backup) backup=true ;; check) check=true ;; --read-data*) has_read_flag=true ;; esac
+    if [ "${MOB_MODE:-}" = hub ]; then
+        case "$arg" in --repository-file*) echo 'Hub requires an explicit guarded repository path' >&2; exit 72 ;; esac
+    fi
     previous=$arg
 done
-case "$repo" in /repos/local|/repos/local/*) /scripts/guard.sh local ;; esac
+if [ "${MOB_MODE:-}" = hub ]; then
+    case "$repo" in
+        '') ;; # Restic version/help probes do not open a repository.
+        /repos/hub/*/repository)
+            name=${repo#/repos/hub/}
+            name=${name%/repository}
+            case "$name" in ''|*[!a-z0-9-]*) echo 'Invalid hub repository path' >&2; exit 72 ;; esac
+            ;;
+        *) echo 'Hub permits only its guarded external repositories' >&2; exit 72 ;;
+    esac
+fi
+case "$repo" in
+    /repos/local|/repos/local/*) /scripts/guard.sh local ;;
+    /repos/hub|/repos/hub/*) /scripts/guard.sh hub ;;
+esac
 if "$backup"; then
     /scripts/guard.sh backup
     if [ -f /sources/db-dumps/required ]; then

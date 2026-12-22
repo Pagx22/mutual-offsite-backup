@@ -1,5 +1,7 @@
 # Dati da salvare e consistenza applicativa
 
+> Guida della modalità reciproca originaria. Per un server che riceve più sorgenti, usare [HUB.md](HUB.md).
+
 ## Inventario reale
 
 La selezione finale dei dati dipende dall'inventario sul nodo scelto. Non usare

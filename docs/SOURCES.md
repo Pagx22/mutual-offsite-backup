@@ -19,6 +19,12 @@ corrente e vanno ricontrollate prima degli aggiornamenti.
 - [PostgreSQL pg_dump](https://www.postgresql.org/docs/current/app-pgdump.html)
 - [Immich: backup e ripristino](https://docs.immich.app/administration/backup-and-restore/)
 
-Le architetture sono verificate nel sorgente di release, non attraverso un pull
-locale dell'immagine. L'assenza di un tipo di piano `copy` è verificata nello schema
+I test hardware e i pull effettivi sono distinti dai manifest dichiarati in docs/TESTS.md. L'assenza di un tipo di piano `copy` è verificata nello schema
 di questa versione: eventuali funzioni di versioni future richiedono nuova analisi.
+
+Riferimenti aggiuntivi per la modalità hub, verificati sulla release fissata:
+
+- [Multihost 1.15.1](https://github.com/garethgeorge/backrest/blob/v1.15.1/docs/src/docs/multihost.md)
+- [Schema RPC 1.15.1](https://github.com/garethgeorge/backrest/blob/v1.15.1/proto/v1/service.proto)
+- [Compatibilità SFTP e BatchMode upstream](https://github.com/garethgeorge/backrest/blob/v1.15.1/internal/orchestrator/repo/repo.go)
+- [Asset nativi e digest della release](https://github.com/garethgeorge/backrest/releases/tag/v1.15.1)

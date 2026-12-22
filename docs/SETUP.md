@@ -1,5 +1,7 @@
 # Installazione da terminale
 
+> Guida della modalità reciproca originaria. Per un server che riceve più sorgenti, usare [HUB.md](HUB.md).
+
 Questa procedura è la stessa per Andrea e Alfonso. Non richiede che l'altro
 endpoint sia già installato. Non richiede accesso amministrativo al server del
 peer. Ogni proprietario esegue la propria metà.

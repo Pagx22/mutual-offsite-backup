@@ -1,5 +1,7 @@
 # Tailscale, GUI e SFTP
 
+> Guida della modalità reciproca originaria. Per un server che riceve più sorgenti, usare [HUB.md](HUB.md).
+
 ## Due Tailnet indipendenti
 
 Usare il Node Sharing per invito del singolo nodo, senza aggiungere l'amico alla

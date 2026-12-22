@@ -1,98 +1,103 @@
 # mutual-offsite-backup
 
-**Versione 0.1.0-alpha.1 — alpha sperimentale, da collaudare sul proprio hardware.**
+**0.2.0-alpha.1 — Backrest + Restic, sperimentale.**
 
-Deployment simmetrico di **Backrest + Restic**, con backup locale opzionale e
-backup remoto via **SFTP su Tailscale**. Una sola GUI originale e un solo container
-aggiuntivo per endpoint. Ogni proprietario gestisce account, configurazione,
-password e pianificazione autonomamente.
-
-**Stato: alpha pubblicata, verificata offline e con Restic reale in CI Linux;
-non ancora collaudata sui Raspberry o sul collegamento SFTP fra i due nodi.**
-L'accesso di rete al laboratorio non era disponibile durante la preparazione.
-Le prove effettivamente svolte e quelle mancanti sono in [docs/TESTS.md](docs/TESTS.md).
-Questo repository non certifica ancora backup di dati personali in produzione.
-
-[Release 0.1.0-alpha.1](https://github.com/Pagx22/mutual-offsite-backup/releases/tag/v0.1.0-alpha.1)
-· [Pipeline di validazione riuscita](https://github.com/Pagx22/mutual-offsite-backup/actions/runs/51126250622)
-
-| Supporto | Contenuto | Necessario per iniziare |
-| --- | --- | --- |
-| Disco 1 | OS, Docker e dati originali | Sì |
-| Disco 2 | Repository Restic locale, cifrato | **No: attivabile dopo** |
-| Disco 3 | Repository cifrato ricevuto dall'altro proprietario | Solo per ospitare il peer |
-
-Il setup da terminale elenca filesystem e dischi reali, con dimensione, UUID e
-mountpoint. Scegli per numero, `r` aggiorna dopo aver collegato un disco, `s` salta
-la destinazione. Non formatta, non partiziona e non monta automaticamente i dischi.
-Su ciascun disco crea solo la propria cartella; una cartella riservata già non
-vuota blocca una nuova installazione, senza modificarne il contenuto.
-Puoi iniziare in **modalità solo remoto**, senza acquistare o collegare Disco 2.
-La configurazione finale completa fornisce tre copie su tre dischi e due località;
-in modalità solo remoto le copie sono due.
+Un server Linux riceve i backup **push** di più dispositivi tramite **SFTP su
+Tailscale**, su un disco dedicato. Ogni sorgente ha repository cifrato, password,
+chiave SSH e account SFTP distinti. Backrest upstream è l'unica GUI: nessun
+backend applicativo, nessuna copia completa intermedia sull'SSD del ricevitore.
+Configurazioni, cache e log restano sull'SSD; i repository sul disco di backup.
 
 ```mermaid
-flowchart TB
-  subgraph A["Endpoint A"]
-    A1["Originali · Disco 1"] --> A2["Locale opzionale · Disco 2"]
-    A3["Cifrati di B · Disco 3"]
-  end
-  subgraph B["Endpoint B"]
-    B1["Originali · Disco 1"] --> B2["Locale opzionale · Disco 2"]
-    B3["Cifrati di A · Disco 3"]
-  end
-  A1 -->|"SFTP · Tailscale"| B3
-  B1 -->|"SFTP · Tailscale"| A3
+flowchart LR
+  M["macOS · Backrest e Restic nativi"] -->|"SFTP · Tailscale"| H["Linux · OpenSSH · disco dedicato"]
+  P["Linux ARM64 · Backrest e Restic nativi"] -->|"SFTP · Tailscale"| H
+  M -. "stato e configurazione Multihost" .-> G["Backrest upstream sul server"]
+  P -. "stato e configurazione Multihost" .-> G
+  H --- G
 ```
 
-Si usano inizialmente **due piani Backrest indipendenti**: uno per locale, uno
-per remoto, ciascuno disabilitabile. Restic gestisce incrementalità, chunking,
-deduplicazione, compressione, cifratura e ripristino. Nessuna sincronizzazione
-dei file interni del repository. La valutazione di `restic copy` è in
-[docs/DESIGN.md](docs/DESIGN.md).
+**Collaudato:** macOS ARM64 → SFTP → Linux amd64, backup e ripristino con SHA-256,
+metadati, deduplicazione e ripresa; isolamento di due account SFTP; disco assente,
+mount sostituito e disco pieno simulato su una fixture limitata. **Non ancora
+collaudato:** backup dal secondo dispositivo Linux ARM64, verifica del suo
+filesystem dopo un incidente USB e ripristino dei suoi servizi reali. Nessuna
+schedule è attiva e non viene dichiarata completa la protezione dei dati reali.
+Risultati e limiti: [docs/TESTS.md](docs/TESTS.md).
 
-Richiede Linux con systemd, Docker Engine e Compose v2+, Tailscale, OpenSSH,
-Python 3.11+ con SQLite e `htpasswd`. Sono ammessi ext4, XFS e Btrfs identificabili
-tramite UUID; dischi distinti sono verificati anche risalendo alle unità fisiche.
-Il Raspberry Pi 5 ARM64 è il candidato primario; Pi 2 ARMv7 è supportato upstream
-ma va valutato con carico e RAM reali. Nessun deployment Docker Desktop/macOS.
+[Release](https://github.com/Pagx22/mutual-offsite-backup/releases/tag/v0.2.0-alpha.1)
+· [CI](https://github.com/Pagx22/mutual-offsite-backup/actions/workflows/alpha.yml)
+· [Guida hub e client](docs/HUB.md)
 
-Percorso consigliato sul nodo, con codice root-owned: `/opt/mutual-offsite-backup`.
-Leggere la guida prima di avviare l'installer:
+## Installazione hub
+
+Richiede Linux/systemd, Docker Engine e Compose v2+, Tailscale autenticato,
+OpenSSH, Python 3.11+, curl, Git e `htpasswd`. Il disco deve essere **già montato**
+come ext4, XFS o Btrfs, con UUID e unità fisica diversi dall'OS. Gli script non
+formattano, partizionano, riparano filesystem né cambiano policy Tailscale.
 
 ```bash
-sudo python3 scripts/manage.py inventory
-sudo ./scripts/install.sh
+sudo git clone --branch v0.2.0-alpha.1 https://github.com/Pagx22/mutual-offsite-backup.git /opt/mutual-offsite-backup
+cd /opt/mutual-offsite-backup
+sudo python3 scripts/hub.py install
 ```
 
-Installazione da GitHub sul Pi, con dipendenze già presenti e Tailscale autenticato:
+Seleziona il filesystem montato e una **nuova** directory riservata. Per un setup
+esplicito con password GUI generata e salvata privatamente, vedere la guida.
+L'SSH amministrativo resta invariato; il ricevitore riusa OpenSSH con un demone
+separato e configurazione dedicata, sulla sola interfaccia Tailscale.
+
+La GUI è autenticata su loopback e sull'IP Tailscale del server, porta 9898.
+SFTP usa di default la porta 2022. Nessun bind pubblico o LAN. Gli account SFTP
+non hanno credenziali GUI, shell o forwarding e non possono creare link.
+
+## Client nativi e cartelle dalla GUI
+
+Su ogni sorgente si installano Backrest **v1.15.1** e Restic **0.20.0**, senza
+Docker Desktop su macOS. Il download nativo verifica il digest della release;
+Restic è installato e verificato dal meccanismo upstream di Backrest.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Pagx22/mutual-offsite-backup/v0.1.0-alpha.1/scripts/bootstrap.sh | sudo bash
+python3 scripts/client.py key
+python3 scripts/download-backrest.py --output /tmp/backrest-native-NEW
 ```
 
-Il bootstrap scarica la release in `/opt/mutual-offsite-backup` e apre il wizard
-dal terminale. Richiede `git`, `curl` e i prerequisiti descritti in `docs/SETUP.md`;
-non installa né aggiorna automaticamente Docker, Tailscale o servizi esistenti.
-Per leggere lo script prima di eseguirlo, scaricarlo in un file locale e ispezionarlo.
-La release deve essere stata effettivamente pubblicata con il tag indicato.
+La registrazione della chiave pubblica sul server e il bundle privato di pairing
+sono descritti in [docs/HUB.md](docs/HUB.md). I client partono con una fixture,
+GUI locale su `127.0.0.1:9899` e pianificazioni disabilitate. Su Linux i comandi
+client richiedono `sudo`; su macOS si usa l'utente proprietario dei dati.
 
-La GUI parte autenticata e vincolata a loopback. I piani partono senza schedule,
-per consentire test manuali su dati temporanei. Non vengono modificati Caddy,
-regole Tailscale, SSH amministrativo o container applicativi esistenti.
+Le **cartelle e le esclusioni ordinarie si scelgono nella GUI upstream del
+client**, modificando il piano `<sorgente>-data`. I controlli prima del backup
+valgono anche per le scelte fatte dalla GUI. Lo stato del deployment non può
+entrare ricorsivamente nel backup. SQLite e database attivi richiedono export
+consistenti dichiarati: copiare semplicemente i loro file non è sufficiente.
 
-Guide:
+Multihost sincronizza operazioni e configurazioni verso il server con identità
+fissate. I repository non sono condivisi automaticamente: il server usa URI
+locali, ogni client il proprio URI SFTP. Il server può monitorare le configurazioni;
+le scelte delle cartelle restano modificabili nella GUI locale autenticata.
 
-- [Setup identico per entrambi, selezione dischi e modalità solo remoto](docs/SETUP.md)
-- [Associazione delle due macchine e come usare il backup](docs/PAIRING.md)
-- [Tailscale, SFTP, isolamento e GUI privata](docs/NETWORK.md)
-- [Dati Docker, PostgreSQL, SQLite e Immich](docs/DATA.md)
-- [Disaster recovery senza configurazione Backrest](docs/RECOVERY.md)
-- [Architettura, retention, aggiornamenti e limiti](docs/DESIGN.md)
-- [Report e piano di collaudo](docs/TESTS.md)
-- [Fonti upstream verificate](docs/SOURCES.md)
+## Operazioni e recupero
 
-Questo repository contiene solo deployment e documentazione generici. Lo stato
-privato, i segreti e l'inventario reale restano fuori da Git. L'alpha può essere
-distribuita per il collaudo, mantenendo espliciti i test hardware ancora mancanti.
-Non pubblicare il progetto contenitore o lo stato privato.
+```bash
+sudo python3 scripts/hub.py status
+sudo python3 scripts/hub.py stop
+sudo python3 scripts/hub.py start
+```
+
+Arresto, aggiornamento e disattivazione preservano i repository. La presenza
+della directory di mount non basta: UUID, mount, device e marker vengono
+verificati prima dell'uso. Il server inibisce la sospensione solo mentre il suo
+stack è attivo, senza mascherare globalmente i target di sistema.
+
+Esporta un **kit privato di recupero per ogni sorgente**, con password Restic,
+chiave SSH dedicata, host key e programma Restic indipendente da Backrest. La
+copia sullo stesso SSD non è una copia offline: trasferiscila su un supporto
+scollegato, preferibilmente cifrato. Non mettere segreti in Git.
+
+La modalità reciproca originaria rimane disponibile per chi la richiede:
+[setup endpoint](docs/SETUP.md), [pairing](docs/PAIRING.md), [dati](docs/DATA.md),
+[rete](docs/NETWORK.md), [recovery](docs/RECOVERY.md), [design](docs/DESIGN.md).
+Non è necessario installarla per usare il nuovo hub. Endpoint di altri
+proprietari e ulteriori dischi non vengono creati automaticamente.

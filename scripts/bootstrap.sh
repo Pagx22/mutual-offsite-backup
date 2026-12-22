@@ -2,12 +2,12 @@
 set -euo pipefail
 # Downloaded entry point. The interactive installer reads from the controlling
 # terminal so curl | sudo bash does not consume answers from the download pipe.
-readonly release_ref='v0.1.0-alpha.1'
-readonly release_version='0.1.0-alpha.1'
+readonly release_ref='v0.2.0-alpha.1'
+readonly release_version='0.2.0-alpha.1'
 readonly repository_url='https://github.com/Pagx22/mutual-offsite-backup.git'
 readonly install_dir='/opt/mutual-offsite-backup'
 die() { printf '%s\n' "ERROR: $*" >&2; exit 1; }
-[[ $(uname -s) == Linux ]] || die 'Run this command on the Linux Raspberry, not on macOS.'
+[[ $(uname -s) == Linux ]] || die 'Run this server/endpoint bootstrap on Linux; use client.py for native macOS.'
 [[ $EUID -eq 0 ]] || die 'Run with sudo: curl ... | sudo bash'
 for dependency in git python3 docker tailscale findmnt lsblk htpasswd ssh-keygen ssh-keyscan systemctl; do
     command -v "$dependency" >/dev/null || die "Missing $dependency. Install prerequisites from the README first."
@@ -38,4 +38,8 @@ fi
 [[ $(git -C "$install_dir" rev-parse HEAD) == $(git -C "$install_dir" rev-parse "$release_ref^{commit}") ]] || die 'Checkout does not match the requested release.'
 [[ $(cat "$install_dir/VERSION") == "$release_version" ]] || die 'Release version mismatch.'
 printf 'mutual-offsite-backup %s — interactive setup\n' "$release_version"
+if [[ ${1:-} == --hub ]]; then
+    shift
+    exec python3 "$install_dir/scripts/hub.py" install "$@" </dev/tty
+fi
 exec bash "$install_dir/scripts/install.sh" "$@" </dev/tty

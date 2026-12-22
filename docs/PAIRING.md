@@ -1,5 +1,7 @@
 # Associazione degli endpoint e uso del backup
 
+> Guida della modalità reciproca originaria. Per un server che riceve più sorgenti, usare [HUB.md](HUB.md).
+
 ## Quale disco contiene cosa
 
 Su ciascun Pi il setup chiede due destinazioni distinte. I file già presenti sui
@@ -91,7 +93,7 @@ cancellati finché la retention lo conserva.
 
 **Ripristino completo dopo perdita del Pi o del disco originale:** usare una
 macchina nuova, il proprio account Tailscale e il kit offline contenente chiave
-client, host key verificata, indirizzo/utente/percorso SFTP e password Restic.
+client e host key verificata. Conserva anche indirizzo, utente, percorso SFTP e password Restic.
 Con Restic si elencano gli snapshot e si esegue restore in una directory vuota,
 anche senza Backrest o il suo database originale. Il ricevitore deve essere acceso
 e accessibile. I passi e i comandi completi sono in `RECOVERY.md`.

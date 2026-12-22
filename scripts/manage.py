@@ -30,7 +30,8 @@ def fail(message):
 
 def run(args, **kw):
     # argv arrays only; no shell, and never print captured environments/secrets.
-    return subprocess.run([str(x) for x in args], check=True, **kw)
+    kw.setdefault("check", True)
+    return subprocess.run([str(x) for x in args], **kw)
 
 
 def output(args):
@@ -413,6 +414,8 @@ def audit_databases(cfg):
                           and not any(under(Path(directory) / x, p) for p in cfg["raw_excludes"])]
             for name in files:
                 path = Path(directory) / name
+                if any(under(path, omitted) for omitted in cfg.get("raw_excludes", [])):
+                    continue
                 if path.suffix.lower() not in (".db", ".sqlite", ".sqlite3") or path.is_symlink():
                     continue
                 with path.open("rb") as f:

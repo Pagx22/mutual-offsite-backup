@@ -9,7 +9,7 @@ test -r "$info" && test -s "$guards" || { echo 'Missing mount guards' >&2; exit 
 tab=$(printf '\t')
 matched=0
 while IFS="$tab" read -r role mountid device mountpoint marker token; do
-    case "$mode:$role" in all:*|backup:source|local:local) ;; *) continue ;; esac
+    case "$mode:$role" in all:*|backup:source|local:local|hub:hub) ;; *) continue ;; esac
     matched=1
     awk -v id="$mountid" -v dev="$device" -v point="$mountpoint" \
       '$1 == id && $3 == dev && $5 == point {ok=1} END {exit !ok}' "$info" || {

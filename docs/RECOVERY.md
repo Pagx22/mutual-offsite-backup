@@ -1,5 +1,7 @@
 # Disaster recovery senza il server originale
 
+> Guida della modalità reciproca originaria. Per un server che riceve più sorgenti, usare [HUB.md](HUB.md).
+
 ## Kit offline del proprietario
 
 Conservare in almeno due luoghi sicuri, di cui uno offline e fuori casa:

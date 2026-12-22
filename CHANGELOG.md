@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.2.0-alpha.1 — 2026-12-23
+
+- Nuova modalità hub Linux: un disco dedicato, repository distinto per sorgente,
+  ricezione push SFTP attraverso Tailscale e GUI Backrest upstream autenticata.
+- Account OpenSSH dedicati, chroot separati, chiavi e password indipendenti,
+  nessuna shell/forwarding e creazione symlink/hardlink SFTP vietata.
+- Client Backrest nativo macOS/Linux, download upstream verificato, launchd o
+  systemd, selezione esplicita sorgenti, export consistenti SQLite/PostgreSQL.
+- Multihost con identità pubbliche fissate, monitoraggio di operazioni/config,
+  senza propagare ai client gli URI locali del server.
+- Guardie UUID/mount e marker su ogni comando Restic del ricevitore; lifecycle
+  systemd legato al mount e inibizione sospensione limitata allo stack attivo.
+- Kit Restic indipendente da Backrest, aggiornamento/arresto/disattivazione che
+  preservano repository e credenziali; tutte le schedule iniziali disabilitate.
+- Collaudo reale macOS ARM64 → SFTP → Linux amd64, restore SHA-256 e metadati,
+  guasti di storage controllati e fixture ENOSPC limitata. Report in docs/TESTS.md.
+
+**Limite:** il client Linux ARM64 resta da collaudare sul suo hardware ed è fuori
+dal collaudo corrente fra macOS e ricevitore Linux. Le sorgenti personali vanno
+scelte nella GUI; questa alpha non dichiara già completato il loro backup reale.
+
 ## 0.1.0-alpha.1 — 2026-12-22
 
 Prima alpha pubblicabile del deployment Backrest/Restic per due endpoint indipendenti.

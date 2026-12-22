@@ -1,5 +1,7 @@
 # Decisioni operative e limiti
 
+> Guida della modalità reciproca originaria. Per un server che riceve più sorgenti, usare [HUB.md](HUB.md).
+
 ## Versioni e strategia
 
 Immagine upstream fissata a `ghcr.io/garethgeorge/backrest:v1.15.1`, con Restic

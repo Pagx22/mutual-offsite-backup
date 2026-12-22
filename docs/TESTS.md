@@ -8,6 +8,27 @@ I test offline verificano configurazione, guardie e comportamento SQLite reale;
 non sostituiscono le prove sui dischi fisici, in un container Linux e sul collegamento
 Tailscale/SFTP effettivo.
 
+## Collaudo CI eseguito per la release alpha
+
+La [pipeline 51126250622](https://github.com/Pagx22/mutual-offsite-backup/actions/runs/51126250622)
+è terminata con successo sul commit `9ddd8a3b595e3c985886c86a302fe4ec63902bba`,
+prima della creazione della prerelease `v0.1.0-alpha.1`:
+
+- Ubuntu Linux: **39 test superati**, inclusa validazione Compose reale.
+- Audit di **111 voci** tra working tree, index e i due commit pubblicati: superato.
+- Pull riuscito dell'immagine Backrest fissata; binario incluso **Restic 0.20.0**
+  estratto e usato su Linux amd64.
+- Test Restic reale su **64 MiB di dati generati**: backup, deduplica, modifica
+  parziale, rinomina/spostamento, recupero di file eliminato, check completo,
+  copy idempotente, restore con confronto SHA-256 e password errata rifiutata:
+  **tutti superati**.
+- Test SFTP reale: **SKIP**, destinazione di laboratorio non configurata.
+- Job di pubblicazione: riuscito; prerelease e tag creati senza muovere tag esistenti.
+
+Questo integra le verifiche locali sotto descritte. Non certifica ancora dischi
+fisici, architettura ARM, deployment completo Backrest, policy Tailscale né restore
+applicativo dei database reali.
+
 In questa sessione:
 
 - Entrambi i tentativi SSH verso i Raspberry individuati nel workspace sono stati
@@ -106,7 +127,7 @@ durata, dimensione del dataset e versioni prima/dopo.
 | Inventario Pi 5/Pi 2 | **Bloccato**: confermare OS, architettura, RAM, dischi, mount, capacità, container e servizi in uso |
 | Pull immagine e versione effettiva | **Da eseguire**: verificare manifest ARM corretto e `restic version` incluso |
 | Backup locale / remoto reali | **Da eseguire** con fixture, prima di dati personali |
-| Dedup / modifica / rename / restore / copy | **Suite predisposta, non eseguita** per assenza Restic |
+| Dedup / modifica / rename / restore / copy | **Superati in CI Linux** con Restic 0.20.0 su dati temporanei; resta il collaudo sui nodi target |
 | Interruzione rete durante upload | **Da eseguire** solo sulla sessione o sul processo SFTP di prova; ripetere backup e check dopo riconnessione |
 | Disco pieno | **Da eseguire** su filesystem/quota di test isolati; mai riempire il disco dei servizi |
 | Disco scollegato | **Da eseguire** su supporto di prova; controllare exit code e assenza di file nuovi sul filesystem OS |
@@ -116,10 +137,10 @@ durata, dimensione del dataset e versioni prima/dopo.
 | Isolamento GUI e servizi | **Da eseguire dal peer autorizzato**: SFTP sì; GUI, admin SSH, altri container e LAN no |
 | Jail e forwarding SFTP | **Da eseguire**: nessun accesso a file host esterni, nessuna shell e nessun tunnel |
 | Protezione mount ricevitore | **Da eseguire**: nuove autenticazioni negate quando manca Disco 3 |
-| Cifratura e restore su macchina nuova | **Suite predisposta, non eseguita**: password sbagliata rifiutata, recupero con solo kit offline |
+| Cifratura e restore su macchina nuova | **CI:** password sbagliata rifiutata e restore senza Backrest riuscito; resta la prova fisica con il kit offline |
 | PostgreSQL / Immich | **Da eseguire**: export e restore applicativo isolato della versione realmente installata |
 | Prestazioni / capacità / snapshot filesystem | **Da misurare** dopo inventario, senza assumere valori storici |
-| Pubblicazione GitHub | Alpha predisposta per distribuzione con limiti espliciti; release subordinata alla pipeline |
+| Pubblicazione GitHub | **Eseguita:** prerelease `v0.1.0-alpha.1`, pipeline di validazione riuscita |
 
 Per i test distruttivi usare esclusivamente supporti temporanei o una VM di prova.
 Non spegnere la rete del laboratorio e non smontare i dischi dei servizi per

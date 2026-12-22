@@ -7,10 +7,14 @@ backup remoto via **SFTP su Tailscale**. Una sola GUI originale e un solo contai
 aggiuntivo per endpoint. Ogni proprietario gestisce account, configurazione,
 password e pianificazione autonomamente.
 
-**Stato: predisposto e verificato offline; non ancora collaudato sui Raspberry.**
+**Stato: alpha pubblicata, verificata offline e con Restic reale in CI Linux;
+non ancora collaudata sui Raspberry o sul collegamento SFTP fra i due nodi.**
 L'accesso di rete al laboratorio non era disponibile durante la preparazione.
 Le prove effettivamente svolte e quelle mancanti sono in [docs/TESTS.md](docs/TESTS.md).
 Questo repository non certifica ancora backup di dati personali in produzione.
+
+[Release 0.1.0-alpha.1](https://github.com/Pagx22/mutual-offsite-backup/releases/tag/v0.1.0-alpha.1)
+· [Pipeline di validazione riuscita](https://github.com/Pagx22/mutual-offsite-backup/actions/runs/51126250622)
 
 | Supporto | Contenuto | Necessario per iniziare |
 | --- | --- | --- |

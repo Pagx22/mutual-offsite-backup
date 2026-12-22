@@ -1,6 +1,6 @@
 # Hub Linux e sorgenti native
 
-Questa guida riguarda la modalità 0.2.0-alpha.1. La modalità reciproca di
+Questa guida riguarda la modalità 0.2.0-alpha.2. La modalità reciproca di
 `manage.py` è separata: non installarla insieme all'hub senza progettare prima
 porte, directory e responsabilità di manutenzione.
 
@@ -25,7 +25,7 @@ vuoto non è una destinazione valida. Non usare filesystem exFAT per questo hub.
 ## Server
 
 ```bash
-sudo git clone --branch v0.2.0-alpha.1 https://github.com/Pagx22/mutual-offsite-backup.git /opt/mutual-offsite-backup
+sudo git clone --branch v0.2.0-alpha.2 https://github.com/Pagx22/mutual-offsite-backup.git /opt/mutual-offsite-backup
 cd /opt/mutual-offsite-backup
 sudo python3 scripts/hub.py install
 ```
@@ -121,7 +121,12 @@ non scaricati e le librerie aperte richiedono una verifica dedicata. Per directo
 protette macOS potrebbe richiedere Full Disk Access al servizio/binari responsabili;
 non viene modificata automaticamente la privacy del sistema.
 
-Per SQLite/PostgreSQL dichiarare prima gli export consistenti, fermando il client:
+Il backup ordinario non analizza o blocca i file perché sono database: salva i file
+leggibili delle cartelle selezionate, SQLite compresi, con le esclusioni scelte dal
+proprietario. Non genera dump e non esclude database automaticamente.
+
+Gli export consistenti sono opzionali, per un ripristino applicativo affidabile
+di database attivi. Per configurarli esplicitamente, fermare il client:
 
 ```bash
 python3 scripts/client.py stop
@@ -132,11 +137,12 @@ python3 scripts/client.py start
 Il formato jobs usa `name`, `type: sqlite`, `path`, oppure su Linux Docker
 `name`, `type: postgres`, `container`, `user`, `database`. Sono supportati SQLite
 Online Backup API e pg_dump custom-format verificato con pg_restore --list.
-I file raw e WAL vengono esclusi; i dump selezionati vengono prodotti atomicamente
-sulla sorgente prima di ogni backup. Se un export fallisce, il backup è bloccato.
-MySQL/MariaDB, Redis, Mongo e altri DB attivi richiedono ricette ufficiali auditate;
-non viene considerata consistente una loro semplice copia. Il rilevamento basato
-su nomi/immagini non identifica ogni possibile database: inventaria i servizi.
+Solo per gli export dichiarati, i file raw e WAL corrispondenti vengono esclusi e
+sostituiti dai dump prodotti atomicamente prima del backup. Se un export dichiarato
+fallisce, il piano segnala il problema. Gli altri file continuano a essere normali
+sorgenti, senza classificazioni implicite in base a nome o immagine Docker.
+La coerenza applicativa di MySQL/MariaDB, Redis, Mongo e altri servizi richiede
+procedure appropriate; il backup di file non viene presentato come un loro dump.
 
 ## Multihost privato
 
@@ -193,7 +199,7 @@ esplicitamente la nuova release, senza reset o pull forzati. Non spostare vecchi
 ```bash
 sudo python3 scripts/hub.py stop
 sudo git fetch origin --tags
-sudo git checkout v0.2.0-alpha.1
+sudo git checkout v0.2.0-alpha.2
 sudo python3 scripts/hub.py update
 ```
 
@@ -231,3 +237,14 @@ Copia il kit su supporto scollegato, preferibilmente cifrato, e verifica la copi
 Il wrapper fissa host key, chiave e password-file; non espone password in argv.
 Verifica un cambio di host key dalla console del server prima di aggiornare la
 fiducia. La password Restic perduta non è recuperabile dal repository cifrato.
+
+## Avanzamento live
+
+Aprire la GUI del client, selezionare il piano e aprire i dettagli dell'operazione
+di backup in corso. La Dashboard mostra percentuale e byte elaborati/totali;
+i dettagli mostrano anche file elaborati e file corrente. View logs mostra gli
+errori reali. Durante la scansione il totale può ancora cambiare. I byte elaborati
+non sono tutti byte trasferiti: Restic deduplica e comprime prima di aggiungere
+dati al repository. Il riepilogo finale distingue file nuovi, modificati, invariati
+e dati effettivamente aggiunti al repository. La CLI backup attende il completamento
+senza un timeout fisso di 60 secondi.

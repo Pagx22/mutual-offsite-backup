@@ -1,6 +1,6 @@
 # mutual-offsite-backup
 
-**0.2.0-alpha.1 — Backrest + Restic, sperimentale.**
+**0.2.0-alpha.2 — Backrest + Restic, sperimentale.**
 
 Un server Linux riceve i backup **push** di più dispositivi tramite **SFTP su
 Tailscale**, su un disco dedicato. Ogni sorgente ha repository cifrato, password,
@@ -25,7 +25,7 @@ filesystem dopo un incidente USB e ripristino dei suoi servizi reali. Nessuna
 schedule è attiva e non viene dichiarata completa la protezione dei dati reali.
 Risultati e limiti: [docs/TESTS.md](docs/TESTS.md).
 
-[Release](https://github.com/Pagx22/mutual-offsite-backup/releases/tag/v0.2.0-alpha.1)
+[Release](https://github.com/Pagx22/mutual-offsite-backup/releases/tag/v0.2.0-alpha.2)
 · [CI](https://github.com/Pagx22/mutual-offsite-backup/actions/workflows/alpha.yml)
 · [Guida hub e client](docs/HUB.md)
 
@@ -37,7 +37,7 @@ come ext4, XFS o Btrfs, con UUID e unità fisica diversi dall'OS. Gli script non
 formattano, partizionano, riparano filesystem né cambiano policy Tailscale.
 
 ```bash
-sudo git clone --branch v0.2.0-alpha.1 https://github.com/Pagx22/mutual-offsite-backup.git /opt/mutual-offsite-backup
+sudo git clone --branch v0.2.0-alpha.2 https://github.com/Pagx22/mutual-offsite-backup.git /opt/mutual-offsite-backup
 cd /opt/mutual-offsite-backup
 sudo python3 scripts/hub.py install
 ```
@@ -70,8 +70,10 @@ client richiedono `sudo`; su macOS si usa l'utente proprietario dei dati.
 Le **cartelle e le esclusioni ordinarie si scelgono nella GUI upstream del
 client**, modificando il piano `<sorgente>-data`. I controlli prima del backup
 valgono anche per le scelte fatte dalla GUI. Lo stato del deployment non può
-entrare ricorsivamente nel backup. SQLite e database attivi richiedono export
-consistenti dichiarati: copiare semplicemente i loro file non è sufficiente.
+entrare ricorsivamente nel backup. Il backup ordinario include anche file SQLite
+e altri database, senza blocchi basati sul nome o export automatici. Per garantire
+il ripristino applicativo di database in uso si possono configurare export consistenti
+espliciti: la sola copia di file aperti non ne garantisce la coerenza.
 
 Multihost sincronizza operazioni e configurazioni verso il server con identità
 fissate. I repository non sono condivisi automaticamente: il server usa URI

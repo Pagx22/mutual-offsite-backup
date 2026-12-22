@@ -96,16 +96,29 @@ class ClientSafetyTests(unittest.TestCase):
                 m.save(state / "config/config.json", data)
                 with self.assertRaises(RuntimeError): client.refresh_gui_sources(state, cfg)
 
-    def test_gui_cannot_silently_copy_an_undeclared_sqlite_database(self):
+    def test_gui_folder_backup_accepts_sqlite_without_exports_or_exclusions(self):
         import sqlite3
         import contextlib
         with tempfile.TemporaryDirectory() as td:
-            source = Path(td)
+            root = Path(td).resolve()
+            source = root / "documents"
+            source.mkdir()
+            state = root / "state"
+            (state / "config").mkdir(parents=True)
             with contextlib.closing(sqlite3.connect(source / "live.sqlite")) as connection:
                 connection.execute("CREATE TABLE fixture(value TEXT)")
+                connection.execute("INSERT INTO fixture VALUES ('ordinary file backup')")
                 connection.commit()
-            with patch.object(client.sys, "platform", "darwin"):
-                with self.assertRaises(RuntimeError): client.audit_selection([source], [], [])
+            original = (source / "live.sqlite").read_bytes()
+            config = {"plans": [{"id": "fixture-data", "paths": [str(source)], "excludes": []}]}
+            m.save(state / "config/config.json", config)
+            cfg = {"name": "fixture", "sources": []}
+            with patch.object(client, "fs_identity", return_value={"uuid": "source-volume", "readonly": False}), patch.object(client.sqlite3, "connect", side_effect=AssertionError("No implicit export")):
+                client.refresh_gui_sources(state, cfg)
+            self.assertEqual(cfg["sources"][0]["path"], str(source))
+            self.assertEqual((source / "live.sqlite").read_bytes(), original)
+            self.assertEqual(json.loads((state / "config/config.json").read_text()), config)
+            self.assertNotIn("databaseJobs", cfg)
 
     def test_native_sqlite_export_captures_wal_and_preserves_previous_on_failure(self):
         import sqlite3

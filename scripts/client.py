@@ -76,30 +76,6 @@ def guard(state, cfg):
             m.fail("Source directory missing or filesystem UUID changed")
 
 
-def audit_selection(paths, jobs, excludes):
-    audit = {"sources": [{"path": str(p)} for p in paths], "db_jobs": jobs, "raw_excludes": list(excludes)}
-    if sys.platform == "linux" and shutil.which("docker"):
-        m.audit_databases(audit)
-        return audit["raw_excludes"]
-    declared = {j["path"] for j in jobs if j["type"] == "sqlite"}
-    def omitted(path):
-        return any(fnmatch.fnmatch(str(path), pattern) or m.under(path, pattern)
-                   for pattern in excludes)
-    for root in paths:
-        for directory, subdirs, files in os.walk(root, followlinks=False):
-            subdirs[:] = [n for n in subdirs if n not in ("node_modules", ".cache", "Caches", ".venv", "venv", "__pycache__", ".git")
-                          and not omitted(Path(directory) / n)]
-            for name in files:
-                path = Path(directory) / name
-                if path.suffix.lower() not in (".db", ".sqlite", ".sqlite3") or path.is_symlink() or omitted(path):
-                    continue
-                with path.open("rb") as stream:
-                    sqlite = stream.read(16) == b"SQLite format 3\x00"
-                if sqlite and str(path) not in declared:
-                    m.fail(f"SQLite file requires a consistent export: {path}")
-    return list(excludes)
-
-
 def refresh_gui_sources(state, cfg):
     """Honor authenticated upstream GUI selections without bypassing guards."""
     config_path = state / "config/config.json"
@@ -141,9 +117,6 @@ def refresh_gui_sources(state, cfg):
     for path in managed:
         if any(fnmatch.fnmatch(path, pattern) for pattern in excludes):
             m.fail("A configured database export would be excluded by the backup plan")
-    audited = audit_selection(paths, jobs, excludes)
-    if any(path not in excludes for path in audited):
-        m.fail("Database storage layout changed; update the consistent export configuration first")
     if selected != cfg["sources"]:
         cfg["sources"] = selected
         m.save(state / "client.json", cfg)
@@ -464,7 +437,10 @@ def sources(state, cfg, paths, databases=None, excludes=None):
             m.fail("Native exports support SQLite and Linux Docker PostgreSQL; use an audited export for other active databases")
         prepared.append(job)
     cfg["databaseJobs"] = prepared
-    cfg["rawExcludes"] = audit_selection(resolved, prepared, raw)
+    # Ordinary file backup includes all readable selected files, including
+    # SQLite and database files. Only explicitly configured export jobs replace
+    # raw database files; filenames never opt users into application policies.
+    cfg["rawExcludes"] = raw
     data = json.loads((state / "config/config.json").read_text())
     data["plans"][0]["paths"] = [str(p) for p in resolved]
     data["plans"][0]["excludes"] = default_excludes() + cfg["rawExcludes"]
@@ -573,7 +549,11 @@ def rpc(state, cfg, method, payload):
             headers["Authorization"] = "Bearer " + token
         req = urllib.request.Request(f"http://127.0.0.1:{cfg['guiPort']}/" + path,
                                      data=json.dumps(body).encode(), headers=headers)
-        with urllib.request.urlopen(req, timeout=60) as response:
+        # Backup waits for an independently scheduled task, which may take
+        # hours for a first large source. Do not report a false CLI failure
+        # after 60 seconds while that task is still running successfully.
+        timeout = None if path == "v1.Backrest/Backup" else 60
+        with urllib.request.urlopen(req, timeout=timeout) as response:
             return json.load(response)
     token = post("v1.Authentication/Login", {"username": "admin", "password": (state / "secrets/gui.password").read_text().strip()})["token"]
     return post("v1.Backrest/" + method, payload, token)

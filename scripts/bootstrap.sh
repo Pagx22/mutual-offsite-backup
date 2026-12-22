@@ -2,8 +2,8 @@
 set -euo pipefail
 # Downloaded entry point. The interactive installer reads from the controlling
 # terminal so curl | sudo bash does not consume answers from the download pipe.
-readonly release_ref='v0.2.0-alpha.1'
-readonly release_version='0.2.0-alpha.1'
+readonly release_ref='v0.2.0-alpha.2'
+readonly release_version='0.2.0-alpha.2'
 readonly repository_url='https://github.com/Pagx22/mutual-offsite-backup.git'
 readonly install_dir='/opt/mutual-offsite-backup'
 die() { printf '%s\n' "ERROR: $*" >&2; exit 1; }

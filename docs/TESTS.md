@@ -23,6 +23,7 @@ dati reali del computer. Tutte le pianificazioni iniziali restano disabilitate.
 | Restore con confronto SHA-256 e recupero file eliminato | PASS |
 | Symlink, permessi file e attributi estesi macOS nel restore | PASS |
 | Password Restic errata respinta dal vero Restic | PASS |
+| File SQLite ordinario senza export, backup e restore SHA-256 | PASS, selezione ed esclusioni preservate |
 | Processo di test interrotto, lock stale e nuova esecuzione | PASS |
 | check --read-data completo del repository di prova | PASS |
 | Backup orchestrato dall'API della GUI upstream | PASS |

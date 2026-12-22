@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0-alpha.2 — 2026-12-23
+
+- Corretto il blocco eccessivo dei normali backup di cartelle contenenti SQLite.
+  Il client salva i file selezionati senza imporre export o nuove esclusioni.
+- Gli export consistenti restano una scelta esplicita per database applicativi;
+  nessuna scansione o classificazione automatica dei file blocca il piano nativo.
+- Conservate le guardie UUID/destinazione, cifratura, isolamento SSH e protezioni
+  dalla ricorsione nei segreti del deployment.
+- Corretto il timeout CLI di 60 secondi per i primi backup di grandi dimensioni.
+- Regression test e prova reale del file SQLite prima rifiutato: backup e restore
+  con SHA-256 identico, senza export o modifiche alle selezioni utente.
+
 ## 0.2.0-alpha.1 — 2026-12-23
 
 - Nuova modalità hub Linux: un disco dedicato, repository distinto per sorgente,
